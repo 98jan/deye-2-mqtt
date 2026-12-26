@@ -12,7 +12,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      # Same Python image as in the Dockerfile, so both can't drift apart
+      - name: Run tests
+        run: |
+          image=$(awk '/^FROM/ {print $2; exit}' Dockerfile)
+          docker run --rm -v "$PWD:/src:ro" -w /src -e PYTHONDONTWRITEBYTECODE=1 "$image" \
+            sh -c "pip install -q -r requirements.txt pytest && python -m pytest -v -p no:cacheprovider"
   build:
+    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: read
